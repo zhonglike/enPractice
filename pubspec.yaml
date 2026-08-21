@@ -1,7 +1,7 @@
 name: enpractice
 description: "enPractice - 英文打字练习软件（仿金山打字通，支持 AI 生成与网络查找练习文本）"
 publish_to: 'none'
-version: 1.2.0+2
+version: 1.2.1+3
 
 environment:
   sdk: ^3.7.2
