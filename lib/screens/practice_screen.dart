@@ -295,12 +295,9 @@ class TypingLineView extends StatelessWidget {
         TextSpan(
           text: ch == ' ' ? '\u00A0' : ch,
           style: TextStyle(
-            color: color,
-            fontWeight: weight,
+            color: isCurrent ? AppColors.primaryDark : color,
+            fontWeight: isCurrent ? FontWeight.w800 : weight,
             backgroundColor: isCurrent ? AppColors.highlight : null,
-            decoration: isCurrent ? TextDecoration.underline : TextDecoration.none,
-            decorationColor: AppColors.primary,
-            decorationThickness: 3,
           ),
         ),
       );

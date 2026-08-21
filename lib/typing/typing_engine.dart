@@ -36,7 +36,7 @@ class TypingEngine extends ChangeNotifier {
       : assert(lines.isNotEmpty, '课程至少需要一行文本'),
         _lines = lines
             .where((l) => l.trim().isNotEmpty)
-            .map((l) => l.trimRight())
+            .map((l) => l.trimRight().replaceAll('_', '.'))
             .toList() {
     _lineStates = _lines.map((l) => LineState(l)).toList();
   }
