@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/lesson.dart';
 import '../services/ai_service.dart';
+import '../services/bing_service.dart';
 import '../services/settings_store.dart';
-import '../services/wiki_service.dart';
 import '../theme.dart';
 import 'practice_screen.dart';
 import 'settings_screen.dart';
@@ -20,7 +20,7 @@ class _GenerateScreenState extends State<GenerateScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tab;
   final _topicCtrl = TextEditingController();
-  final _wikiTopicCtrl = TextEditingController();
+  final _searchTopicCtrl = TextEditingController();
   String _difficulty = '进阶';
   int _sentenceTarget = 6;
 
@@ -37,7 +37,7 @@ class _GenerateScreenState extends State<GenerateScreen>
   void dispose() {
     _tab.dispose();
     _topicCtrl.dispose();
-    _wikiTopicCtrl.dispose();
+    _searchTopicCtrl.dispose();
     super.dispose();
   }
 
@@ -74,16 +74,16 @@ class _GenerateScreenState extends State<GenerateScreen>
     }
   }
 
-  Future<void> _lookupWiki() async {
-    final topic = _wikiTopicCtrl.text.trim();
+  Future<void> _searchWeb() async {
+    final topic = _searchTopicCtrl.text.trim();
     if (_busy) return;
     setState(() {
       _busy = true;
       _status = '准备联网…';
     });
     try {
-      final wiki = WikiService();
-      final lesson = await wiki.lookupLesson(
+      final bing = BingService();
+      final lesson = await bing.lookupLesson(
         topic: topic,
         sentenceTarget: _sentenceTarget,
         onStatus: (s) => setState(() => _status = s),
@@ -96,7 +96,7 @@ class _GenerateScreenState extends State<GenerateScreen>
       if (mounted) {
         setState(() => _status = '');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('查找失败：$e')),
+          SnackBar(content: Text('搜索失败：$e')),
         );
       }
     } finally {
@@ -117,7 +117,7 @@ class _GenerateScreenState extends State<GenerateScreen>
           unselectedLabelColor: AppColors.inkSoft,
           tabs: const [
             Tab(text: 'AI 生成'),
-            Tab(text: '网络查找'),
+            Tab(text: '全网搜索'),
           ],
         ),
       ),
@@ -126,7 +126,7 @@ class _GenerateScreenState extends State<GenerateScreen>
           controller: _tab,
           children: [
             _buildAiTab(cfg),
-            _buildWikiTab(),
+            _buildSearchTab(),
           ],
         ),
       ),
@@ -221,7 +221,7 @@ class _GenerateScreenState extends State<GenerateScreen>
     );
   }
 
-  Widget _buildWikiTab() {
+  Widget _buildSearchTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -237,12 +237,12 @@ class _GenerateScreenState extends State<GenerateScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Wikipedia 开放接口',
+                        '全网搜索（必应 Bing）',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink),
                       ),
                       SizedBox(height: 2),
                       Text(
-                        '免费、无需 Key，联网按主题抓取真实英文正文编译为练习。',
+                        '国内可访问，免费、无需 Key，全网搜索主题并编译真实英文练习。',
                         style: TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
                       ),
                     ],
@@ -253,10 +253,10 @@ class _GenerateScreenState extends State<GenerateScreen>
           ),
         ),
         const SizedBox(height: 18),
-        const _FieldLabel('查找主题'),
+        const _FieldLabel('搜索主题'),
         const SizedBox(height: 6),
         TextField(
-          controller: _wikiTopicCtrl,
+          controller: _searchTopicCtrl,
           decoration: const InputDecoration(
             hintText: '例如：coffee / Paris / music / AI…',
           ),
@@ -289,14 +289,14 @@ class _GenerateScreenState extends State<GenerateScreen>
         ),
         const SizedBox(height: 18),
         FilledButton.icon(
-          onPressed: _busy ? null : _lookupWiki,
+          onPressed: _busy ? null : _searchWeb,
           icon: _busy
               ? const SizedBox(
                   width: 18, height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
               : const Icon(Icons.search),
-          label: Text(_busy ? '查找中…' : '查找并开始练习'),
+          label: Text(_busy ? '搜索中…' : '全网搜索并开始练习'),
         ),
         if (_status.isNotEmpty) ...[
           const SizedBox(height: 14),

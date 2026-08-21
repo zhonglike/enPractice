@@ -2,7 +2,7 @@
 ; 用法: ISCC.exe enPractice-installer.iss
 
 #define MyAppName "enPractice 英文打字练习"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.2.0"
 #define MyAppExeName "enpractice.exe"
 #define MyAppPublisher "enPractice"
 

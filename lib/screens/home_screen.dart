@@ -45,8 +45,8 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _ActionCard(
               icon: Icons.public,
-              title: '网络查找（Wikipedia）',
-              subtitle: '按主题联网抓取真实英文文章，编译成练习文本',
+              title: '全网搜索',
+              subtitle: '按主题全网搜索（必应），编译真实英文练习文本',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => GenerateScreen(store: store, initialTab: 1)),
               ),
@@ -92,7 +92,7 @@ class _Header extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            '逐行逐字练习 · 实时成绩 · 支持 AI 与网络取材',
+            '逐行逐字练习 · 实时成绩 · 支持 AI 与全网搜索取材',
             style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/lesson.dart';
@@ -58,32 +59,40 @@ class AiService {
     String prompt, {
     void Function(String)? onStatus,
   }) async {
-    var base = config.baseUrl.trim();
-    if (base.isEmpty) base = 'https://api.openai.com/v1';
-    if (base.endsWith('/')) base = base.substring(0, base.length - 1);
-    final url = '$base/chat/completions';
+    final url = _chatCompletionsUrl(config.baseUrl);
 
-    onStatus?.call('正在请求云端模型…');
-    final resp = await _client
-        .post(
-          Uri.parse(url),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${config.apiKey}',
-          },
-          body: jsonEncode({
-            'model': config.model,
-            'messages': [
-              {'role': 'user', 'content': prompt},
-            ],
-            'temperature': 0.7,
-            'stream': false,
-          }),
-        )
-        .timeout(const Duration(seconds: 90));
+    onStatus?.call('正在请求云端模型 ${config.model}…');
+    late http.Response resp;
+    try {
+      resp = await _client
+          .post(
+            Uri.parse(url),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${config.apiKey}',
+            },
+            body: jsonEncode({
+              'model': config.model,
+              'messages': [
+                {'role': 'user', 'content': prompt},
+              ],
+              'temperature': 0.7,
+              'stream': false,
+            }),
+          )
+          .timeout(const Duration(seconds: 120));
+    } on TimeoutException {
+      throw Exception('请求云端超时，请检查网络后重试。');
+    }
 
     if (resp.statusCode != 200) {
-      throw Exception('云端接口返回 ${resp.statusCode}：${_short(resp.body)}');
+      final hint = switch (resp.statusCode) {
+        401 => '（API Key 无效或缺失，请检查设置里的 Key）',
+        404 => '（接口地址或模型名有误，请检查 Base URL 与模型名）',
+        429 => '（请求太频繁或额度/余额不足）',
+        _ => '',
+      };
+      throw Exception('云端接口返回 ${resp.statusCode}$hint：${_short(resp.body)}');
     }
     final data = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     final choices = data['choices'] as List?;
@@ -94,6 +103,17 @@ class AiService {
       throw Exception('云端返回格式无法解析。');
     }
     return text;
+  }
+
+  /// 构造 OpenAI 兼容的 /chat/completions 地址，兼容 Base URL 是否带 /v1 或已含完整路径。
+  String _chatCompletionsUrl(String baseRaw) {
+    var b = baseRaw.trim();
+    if (b.isEmpty) b = 'https://api.openai.com/v1';
+    while (b.endsWith('/')) {
+      b = b.substring(0, b.length - 1);
+    }
+    if (b.toLowerCase().endsWith('/chat/completions')) return b;
+    return '$b/chat/completions';
   }
 
   Future<String> _callOllama(
