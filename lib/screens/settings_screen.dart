@@ -87,36 +87,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<AiProvider>(
-              segments: [
-                const ButtonSegment(value: AiProvider.ollama, label: Text('本地模型 (Ollama)')),
-                const ButtonSegment(value: AiProvider.openai, label: Text('用户 API Key')),
+              segments: const [
+                ButtonSegment(value: AiProvider.ollama, label: Text('本地模型')),
+                ButtonSegment(value: AiProvider.deepseek, label: Text('DeepSeek API')),
+                ButtonSegment(value: AiProvider.openai, label: Text('OpenAI 兼容')),
               ],
               selected: {_provider},
               onSelectionChanged: (s) {
                 setState(() {
-                  _provider = s.first;
-                  if (_provider == AiProvider.ollama && _base.text.trim().isEmpty) {
-                    _base.text = 'http://127.0.0.1:11434';
-                  } else if (_provider == AiProvider.openai && _base.text.trim().isEmpty) {
-                    _base.text = 'https://api.openai.com/v1';
+                  final next = s.first;
+                  if (next != _provider) {
+                    // 切换时按预设自动填充 Base URL 与模型名
+                    _provider = next;
+                    _base.text = next.defaultBaseUrl;
+                    _model.text = next.defaultModel;
                   }
                   _markDirty();
                 });
               },
             ),
             const SizedBox(height: 24),
-            if (isOllama)
-              _infoBox(
-                '本地模型（Ollama）说明',
-                '本机已安装 Ollama，可用 qwen2.5-7b / qwen3:1.7b 等模型，完全离线、无需 Key。'
-                '请在联网状态先启动 Ollama（默认 http://127.0.0.1:11434）。',
-              )
-            else
-              _infoBox(
-                '用户 API Key 说明',
-                '填写任意 OpenAI 兼容的接口（如 OpenAI、DeepSeek、OpenRouter 等）的 Base URL、'
-                'API Key 与模型名。Key 仅保存在本机。',
-              ),
+            switch (_provider) {
+              AiProvider.ollama => _infoBox(
+                  '本地模型（Ollama）说明',
+                  '本机已安装 Ollama，可用 qwen2.5-7b / qwen3:1.7b 等模型，完全离线、无需 Key。'
+                  '请先启动 Ollama（默认 http://127.0.0.1:11434）。',
+                ),
+              AiProvider.deepseek => _infoBox(
+                  'DeepSeek API',
+                  '选择后已自动填好接口 https://api.deepseek.com/v1 与模型 deepseek-chat。'
+                  '只需在下方填入你自己的 DeepSeek API Key，即可联网生成练习。',
+                ),
+              AiProvider.openai => _infoBox(
+                  '用户 API Key（OpenAI 兼容）说明',
+                  '填写任意 OpenAI 兼容接口（如 OpenAI、OpenRouter 等）的 Base URL、'
+                  'API Key 与模型名。Key 仅保存在本机。',
+                ),
+            },
             const SizedBox(height: 20),
             _label('接口地址 (Base URL)'),
             const SizedBox(height: 6),
@@ -124,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: _base,
               onChanged: (_) => _markDirty(),
               decoration: InputDecoration(
-                hintText: isOllama ? 'http://127.0.0.1:11434' : 'https://api.openai.com/v1',
+                hintText: _provider.defaultBaseUrl,
               ),
             ),
             const SizedBox(height: 16),
@@ -135,7 +142,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _key,
                 onChanged: (_) => _markDirty(),
                 obscureText: true,
-                decoration: const InputDecoration(hintText: 'sk-...'),
+                decoration: InputDecoration(
+                  hintText: _provider == AiProvider.deepseek ? 'sk-...(DeepSeek)' : 'sk-...',
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -145,7 +154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: _model,
               onChanged: (_) => _markDirty(),
               decoration: InputDecoration(
-                hintText: isOllama ? 'qwen2.5-7b / qwen3:1.7b' : 'gpt-4o-mini / deepseek-chat',
+                hintText: _provider.defaultModel,
               ),
             ),
             const SizedBox(height: 28),

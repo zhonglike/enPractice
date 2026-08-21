@@ -1,11 +1,33 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// AI 提供方。
-enum AiProvider { openai, ollama }
+enum AiProvider { ollama, deepseek, openai }
 
 extension AiProviderX on AiProvider {
-  String get id => this == AiProvider.openai ? 'openai' : 'ollama';
-  String get label => this == AiProvider.openai ? '用户 API Key（OpenAI 兼容）' : '本地模型（Ollama）';
+  String get id => switch (this) {
+        AiProvider.ollama => 'ollama',
+        AiProvider.deepseek => 'deepseek',
+        AiProvider.openai => 'openai',
+      };
+  String get label => switch (this) {
+        AiProvider.ollama => '本地模型（Ollama）',
+        AiProvider.deepseek => 'DeepSeek API',
+        AiProvider.openai => '用户 API Key（OpenAI 兼容）',
+      };
+}
+
+/// 预设的 Base URL 与模型名。
+extension AiProviderPreset on AiProvider {
+  String get defaultBaseUrl => switch (this) {
+        AiProvider.ollama => 'http://127.0.0.1:11434',
+        AiProvider.deepseek => 'https://api.deepseek.com/v1',
+        AiProvider.openai => 'https://api.openai.com/v1',
+      };
+  String get defaultModel => switch (this) {
+        AiProvider.ollama => 'qwen2.5-7b',
+        AiProvider.deepseek => 'deepseek-chat',
+        AiProvider.openai => 'gpt-4o-mini',
+      };
 }
 
 /// AI 相关配置。
@@ -51,13 +73,16 @@ class SettingsStore {
   }
 
   AiConfig getConfig() {
-    final provider =
-        _prefs.getString(_kProvider) == 'openai' ? AiProvider.openai : AiProvider.ollama;
+    final provider = switch (_prefs.getString(_kProvider)) {
+      'openai' => AiProvider.openai,
+      'deepseek' => AiProvider.deepseek,
+      _ => AiProvider.ollama,
+    };
     return AiConfig(
       provider: provider,
       baseUrl: _prefs.getString(_kBaseUrl) ?? '',
       apiKey: _prefs.getString(_kApiKey) ?? '',
-      model: _prefs.getString(_kModel) ?? (provider == AiProvider.openai ? 'gpt-4o-mini' : 'qwen2.5-7b'),
+      model: _prefs.getString(_kModel) ?? provider.defaultModel,
     );
   }
 
